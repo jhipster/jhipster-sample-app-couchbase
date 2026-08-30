@@ -14,7 +14,7 @@ describe('UserManagement e2e test', () => {
   const userManagementPageUrl = '/user-management';
   let username: string;
   let password: string;
-  const userManagementSample = { login: 'Dwight_Bartoletti', email: 'Roger_Brakus@gmail.com' };
+  const userManagementSample = { login: 'Lisa.Murazik', email: 'Isabell_Daugherty92@hotmail.com' };
 
   let userManagement;
 
@@ -170,23 +170,23 @@ describe('UserManagement e2e test', () => {
     });
 
     it('should create an instance of UserManagement', () => {
-      cy.get(`[data-cy="login"]`).type('Elenor.Feil');
-      cy.get(`[data-cy="login"]`).should('have.value', 'Elenor.Feil');
+      cy.get(`[data-cy="login"]`).type('Eduardo.Feil');
+      cy.get(`[data-cy="login"]`).should('have.value', 'Eduardo.Feil');
 
-      cy.get(`[data-cy="firstName"]`).type('Rogelio');
-      cy.get(`[data-cy="firstName"]`).should('have.value', 'Rogelio');
+      cy.get(`[data-cy="firstName"]`).type('Reinhold');
+      cy.get(`[data-cy="firstName"]`).should('have.value', 'Reinhold');
 
       cy.get(`[data-cy="lastName"]`).type('Schneider');
       cy.get(`[data-cy="lastName"]`).should('have.value', 'Schneider');
 
-      cy.get(`[data-cy="email"]`).type('Sarina_Lindgren@yahoo.com');
-      cy.get(`[data-cy="email"]`).should('have.value', 'Sarina_Lindgren@yahoo.com');
-
-      cy.get(`[data-cy="langKey"]`).select('en');
+      cy.get(`[data-cy="email"]`).type('Savannah_Lindgren@yahoo.com');
+      cy.get(`[data-cy="email"]`).should('have.value', 'Savannah_Lindgren@yahoo.com');
 
       cy.get(`[data-cy="activated"]`).should('be.checked');
       cy.get(`[data-cy="activated"]`).click();
       cy.get(`[data-cy="activated"]`).should('not.be.checked');
+
+      cy.get(`[data-cy="langKey"]`).select('en');
 
       cy.get(entityCreateSaveButtonSelector).click();
 

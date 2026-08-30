@@ -4,18 +4,24 @@ import com.couchbase.client.java.Bucket;
 import com.couchbase.client.java.Cluster;
 import com.couchbase.client.java.Collection;
 import com.github.couchmove.Couchmove;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.couchbase.CouchbaseProperties;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.couchbase.autoconfigure.CouchbaseConnectionDetails;
 import org.springframework.context.annotation.*;
 import org.springframework.core.convert.converter.Converter;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.data.convert.ReadingConverter;
 import org.springframework.data.convert.WritingConverter;
 import org.springframework.data.couchbase.config.AbstractCouchbaseConfiguration;
@@ -30,23 +36,23 @@ import tech.jhipster.config.JHipsterConstants;
 import tech.jhipster.config.JHipsterProperties;
 
 @Configuration
-@EnableConfigurationProperties(CouchbaseProperties.class)
 @Profile("!" + JHipsterConstants.SPRING_PROFILE_CLOUD)
 @EnableCouchbaseRepositories(basePackages = "io.github.jhipster.sample.repository")
 @EnableCouchbaseAuditing(auditorAwareRef = "springSecurityAuditorAware", dateTimeProviderRef = "")
 public class DatabaseConfiguration extends AbstractCouchbaseConfiguration {
 
     private static final String CHANGELOG_COLLECTION = "changelog";
+    private static final String CHANGELOG_PATH = "config/couchmove/changelog";
     private static final String TYPE_KEY = "type";
 
     private static final Logger LOG = LoggerFactory.getLogger(DatabaseConfiguration.class);
 
     private final JHipsterProperties jHipsterProperties;
-    private final CouchbaseProperties couchbaseProperties;
+    private final CouchbaseConnectionDetails couchbaseConnectionDetails;
 
-    public DatabaseConfiguration(JHipsterProperties jHipsterProperties, CouchbaseProperties couchbaseProperties) {
+    public DatabaseConfiguration(JHipsterProperties jHipsterProperties, CouchbaseConnectionDetails couchbaseConnectionDetails) {
         this.jHipsterProperties = jHipsterProperties;
-        this.couchbaseProperties = couchbaseProperties;
+        this.couchbaseConnectionDetails = couchbaseConnectionDetails;
     }
 
     @Bean
@@ -61,17 +67,17 @@ public class DatabaseConfiguration extends AbstractCouchbaseConfiguration {
 
     @Override
     public String getConnectionString() {
-        return couchbaseProperties.getConnectionString();
+        return couchbaseConnectionDetails.getConnectionString();
     }
 
     @Override
     public String getUserName() {
-        return couchbaseProperties.getUsername();
+        return couchbaseConnectionDetails.getUsername();
     }
 
     @Override
     public String getPassword() {
-        return couchbaseProperties.getPassword();
+        return couchbaseConnectionDetails.getPassword();
     }
 
     @Override
@@ -103,11 +109,44 @@ public class DatabaseConfiguration extends AbstractCouchbaseConfiguration {
     public Couchmove couchmove(Cluster cluster) {
         LOG.debug("Configuring Couchmove");
         Bucket bucket = cluster.bucket(getBucketName());
+        bucket.waitUntilReady(Duration.ofMinutes(1));
         Collection collection = bucket.scope(getScopeName()).collection(CHANGELOG_COLLECTION);
-        Couchmove couchmove = new Couchmove(collection, cluster, "config/couchmove/changelog");
+        Couchmove couchmove = new Couchmove(collection, cluster, extractChangelog());
         couchmove.migrate();
         couchmove.buildN1qlDeferredIndexes(getScopeName());
         return couchmove;
+    }
+
+    /**
+     * Couchmove cannot read the changelog from Spring Boot's nested executable jar format
+     * (https://github.com/tchlyah/couchmove/issues/48), so extract it to a temporary directory
+     * and pass a plain filesystem path, which couchmove reads directly.
+     * Migration checksums are computed from file names and contents only, so they are not
+     * affected by the changelog location.
+     */
+    private static String extractChangelog() {
+        try {
+            Path changelogDirectory = Files.createTempDirectory("couchmove-changelog");
+            PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
+            for (Resource resource : resolver.getResources("classpath:" + CHANGELOG_PATH + "/**")) {
+                if (!resource.isReadable()) {
+                    continue;
+                }
+                String url = resource.getURL().toString();
+                String relativePath = url.substring(url.lastIndexOf(CHANGELOG_PATH) + CHANGELOG_PATH.length() + 1);
+                if (relativePath.isEmpty() || relativePath.endsWith("/")) {
+                    continue;
+                }
+                Path target = changelogDirectory.resolve(relativePath);
+                Files.createDirectories(target.getParent());
+                try (InputStream inputStream = resource.getInputStream()) {
+                    Files.copy(inputStream, target);
+                }
+            }
+            return changelogDirectory.toAbsolutePath().toString();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not extract the couchmove changelog", e);
+        }
     }
 
     @Bean
