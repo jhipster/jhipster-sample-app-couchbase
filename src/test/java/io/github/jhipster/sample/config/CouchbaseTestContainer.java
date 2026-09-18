@@ -14,7 +14,7 @@ public class CouchbaseTestContainer {
 
     public static final String BUCKET_NAME = "testBucket";
 
-    private static final CouchbaseContainer COUCHBASE_CONTAINER = (CouchbaseContainer) new CouchbaseContainer("couchbase/server:8.0.2")
+    private static final CouchbaseContainer COUCHBASE_CONTAINER = (CouchbaseContainer) new CouchbaseContainer("couchbase/server:8.0.3")
         .withBucket(new BucketDefinition(BUCKET_NAME))
         .withLogConsumer(new Slf4jLogConsumer(LoggerFactory.getLogger(CouchbaseTestContainer.class)));
 

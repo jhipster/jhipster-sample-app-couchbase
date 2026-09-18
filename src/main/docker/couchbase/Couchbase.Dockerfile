@@ -1,4 +1,4 @@
-FROM couchbase/server:8.0.2
+FROM couchbase/server:8.0.3
 
 COPY couchbase/scripts/configure-node.sh /
 
