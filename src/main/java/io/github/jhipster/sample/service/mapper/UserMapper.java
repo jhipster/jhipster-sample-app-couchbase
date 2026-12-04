@@ -27,10 +27,6 @@ public class UserMapper {
         return new UserDTO(user);
     }
 
-    public List<AdminUserDTO> usersToAdminUserDTOs(List<User> users) {
-        return users.stream().filter(Objects::nonNull).map(this::userToAdminUserDTO).toList();
-    }
-
     public AdminUserDTO userToAdminUserDTO(User user) {
         return new AdminUserDTO(user);
     }
@@ -101,12 +97,7 @@ public class UserMapper {
             return Set.of();
         }
 
-        Set<UserDTO> userSet = new HashSet<>();
-        for (User userEntity : users) {
-            userSet.add(this.toDtoId(userEntity));
-        }
-
-        return userSet;
+        return users.stream().map(this::toDtoId).collect(Collectors.toSet());
     }
 
     @Named("login")
@@ -132,11 +123,6 @@ public class UserMapper {
             return Set.of();
         }
 
-        Set<UserDTO> userSet = new HashSet<>();
-        for (User userEntity : users) {
-            userSet.add(this.toDtoLogin(userEntity));
-        }
-
-        return userSet;
+        return users.stream().map(this::toDtoLogin).collect(Collectors.toSet());
     }
 }

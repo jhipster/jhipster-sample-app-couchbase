@@ -59,7 +59,7 @@ class PublicUserResourceIT {
 
         // Get all the users
         restUserMockMvc
-            .perform(get("/api/users").accept(MediaType.APPLICATION_JSON))
+            .perform(get("/api/users?sort=id,desc").accept(MediaType.APPLICATION_JSON))
             .andExpect(status().isOk())
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
             .andExpect(jsonPath("$.[?(@.id == '%s')].login".formatted(user.getId())).value(user.getLogin()))
@@ -67,5 +67,21 @@ class PublicUserResourceIT {
             .andExpect(jsonPath("$.[*].email").doesNotHaveJsonPath())
             .andExpect(jsonPath("$.[*].imageUrl").doesNotHaveJsonPath())
             .andExpect(jsonPath("$.[*].langKey").doesNotHaveJsonPath());
+    }
+
+    @Test
+    void getAllUsersSortedByParameters() throws Exception {
+        // Initialize the database
+        userRepository.save(user);
+
+        restUserMockMvc
+            .perform(get("/api/users?sort=resetKey,desc").accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("error.notsortable"));
+        restUserMockMvc.perform(get("/api/users?sort=password,desc").accept(MediaType.APPLICATION_JSON)).andExpect(status().isBadRequest());
+        restUserMockMvc
+            .perform(get("/api/users?sort=resetKey,desc&sort=id,desc").accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isBadRequest());
+        restUserMockMvc.perform(get("/api/users?sort=id,desc").accept(MediaType.APPLICATION_JSON)).andExpect(status().isOk());
     }
 }

@@ -1,8 +1,9 @@
 package io.github.jhipster.sample.web.rest;
 
 import static io.github.jhipster.sample.domain.BankAccountAsserts.*;
-import static io.github.jhipster.sample.web.rest.TestUtil.createUpdateProxyForBean;
-import static io.github.jhipster.sample.web.rest.TestUtil.sameNumber;
+import static io.github.jhipster.sample.test.util.TestUtil.convertObjectToPartialUpdateBody;
+import static io.github.jhipster.sample.test.util.TestUtil.createUpdateProxyForBean;
+import static io.github.jhipster.sample.test.util.TestUtil.sameNumber;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -16,6 +17,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -24,6 +27,7 @@ import org.springframework.security.test.context.TestSecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Integration tests for the {@link BankAccountResource} REST controller.
@@ -33,11 +37,11 @@ import tools.jackson.databind.ObjectMapper;
 @WithMockUser
 class BankAccountResourceIT {
 
-    private static final String DEFAULT_NAME = "AAAAAAAAAA";
-    private static final String UPDATED_NAME = "BBBBBBBBBB";
+    private static final String DEFAULT_NAME = "everlasting pulse";
+    private static final String UPDATED_NAME = "flash forenenst";
 
-    private static final BigDecimal DEFAULT_BALANCE = new BigDecimal(1);
-    private static final BigDecimal UPDATED_BALANCE = new BigDecimal(2);
+    private static final BigDecimal DEFAULT_BALANCE = new BigDecimal("21243.86");
+    private static final BigDecimal UPDATED_BALANCE = new BigDecimal("31136.95");
 
     private static final String ENTITY_API_URL = "/api/bank-accounts";
     private static final String ENTITY_API_URL_ID = ENTITY_API_URL + "/{id}";
@@ -161,6 +165,25 @@ class BankAccountResourceIT {
         assertSameRepositoryCount(databaseSizeBeforeTest);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = { "name", "balance" })
+    void checkFieldIsRequiredOnPatch(String fieldName) throws Exception {
+        // Initialize the database
+        insertedBankAccount = bankAccountRepository.save(bankAccount);
+
+        // Patch the field to null, which fails.
+        ObjectNode bankAccountPatch = om.valueToTree(bankAccount);
+        bankAccountPatch.putNull(fieldName);
+
+        restBankAccountMockMvc
+            .perform(
+                patch(ENTITY_API_URL_ID, bankAccount.getId())
+                    .contentType("application/merge-patch+json")
+                    .content(om.writeValueAsBytes(bankAccountPatch))
+            )
+            .andExpect(status().isBadRequest());
+    }
+
     @Test
     void getAllBankAccounts() throws Exception {
         // Initialize the database
@@ -246,7 +269,7 @@ class BankAccountResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         bankAccount.setId(UUID.randomUUID().toString());
 
-        // If url ID doesn't match entity ID, it will throw BadRequestAlertException
+        // If URL ID doesn't match entity ID, it will throw BadRequestAlertException
         restBankAccountMockMvc
             .perform(
                 put(ENTITY_API_URL_ID, UUID.randomUUID().toString())
@@ -265,7 +288,7 @@ class BankAccountResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         bankAccount.setId(UUID.randomUUID().toString());
 
-        // If url ID doesn't match entity ID, it will throw BadRequestAlertException
+        // If URL ID doesn't match entity ID, it will throw BadRequestAlertException
         restBankAccountMockMvc
             .perform(put(ENTITY_API_URL).contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsBytes(bankAccount)))
             .andExpect(status().isMethodNotAllowed());
@@ -292,7 +315,7 @@ class BankAccountResourceIT {
             .perform(
                 patch(ENTITY_API_URL_ID, partialUpdatedBankAccount.getId())
                     .contentType("application/merge-patch+json")
-                    .content(om.writeValueAsBytes(partialUpdatedBankAccount))
+                    .content(convertObjectToPartialUpdateBody(om, partialUpdatedBankAccount))
             )
             .andExpect(status().isOk());
 
@@ -323,7 +346,7 @@ class BankAccountResourceIT {
             .perform(
                 patch(ENTITY_API_URL_ID, partialUpdatedBankAccount.getId())
                     .contentType("application/merge-patch+json")
-                    .content(om.writeValueAsBytes(partialUpdatedBankAccount))
+                    .content(convertObjectToPartialUpdateBody(om, partialUpdatedBankAccount))
             )
             .andExpect(status().isOk());
 
@@ -358,7 +381,7 @@ class BankAccountResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         bankAccount.setId(UUID.randomUUID().toString());
 
-        // If url ID doesn't match entity ID, it will throw BadRequestAlertException
+        // If URL ID doesn't match entity ID, it will throw BadRequestAlertException
         restBankAccountMockMvc
             .perform(
                 patch(ENTITY_API_URL_ID, UUID.randomUUID().toString())
@@ -377,7 +400,7 @@ class BankAccountResourceIT {
         long databaseSizeBeforeUpdate = getRepositoryCount();
         bankAccount.setId(UUID.randomUUID().toString());
 
-        // If url ID doesn't match entity ID, it will throw BadRequestAlertException
+        // If URL ID doesn't match entity ID, it will throw BadRequestAlertException
         restBankAccountMockMvc
             .perform(patch(ENTITY_API_URL).contentType("application/merge-patch+json").content(om.writeValueAsBytes(bankAccount)))
             .andExpect(status().isMethodNotAllowed());

@@ -8,8 +8,8 @@ import org.springframework.data.domain.*;
 import org.springframework.data.repository.NoRepositoryBean;
 
 /**
- * Couchbase specific {@link org.springframework.data.repository.Repository} interface that use KV first approach to optimize requests.
- * The sort of the listings is checked against the properties of the entity.
+ * Couchbase specific {@link org.springframework.data.repository.Repository} interface.
+ * The sort of the listings is checked against the properties of the entity, and the queries by ids can use the KV first approach.
  */
 @NoRepositoryBean
 @ScanConsistency(query = QueryScanConsistency.REQUEST_PLUS)
@@ -52,6 +52,10 @@ public interface JHipsterCouchbaseRepository<T, ID> extends CouchbaseRepository<
         return pageable.isPaged() ? PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort) : Pageable.unpaged(sort);
     }
 
+    default String sortStatement(Sort sort, String prefix) {
+        return new org.springframework.data.couchbase.core.query.Query().with(sortByProperties(sort, prefix)).export();
+    }
+
     default String pageableStatement(Pageable pageable, String prefix) {
         return new org.springframework.data.couchbase.core.query.Query()
             .limit(pageable.getPageSize())
@@ -60,31 +64,25 @@ public interface JHipsterCouchbaseRepository<T, ID> extends CouchbaseRepository<
             .export();
     }
 
-    default List<T> findAll() {
-        return findAllById(toIds(findAllIds()));
+    /**
+     * The entities of the query, one query as Spring Data does it. The sort is checked against the properties of the entity.
+     */
+    private List<T> findAllSorted(Sort sort, Pageable pageable) {
+        var query = new org.springframework.data.couchbase.core.query.Query().with(sortByProperties(sort, ""));
+        return getOperations()
+            .findByQuery(getEntityInformation().getJavaType())
+            .withConsistency(QueryScanConsistency.REQUEST_PLUS)
+            .matching(pageable.isPaged() ? query.limit(pageable.getPageSize()).skip(pageable.getOffset()) : query)
+            .all();
     }
 
     default Page<T> findAll(Pageable pageable) {
-        Page<T> page = findAllIds(sortedByProperties(pageable, ""));
-        return new PageImpl<>(findAllById(toIds(page.getContent())), pageable, page.getTotalElements());
+        return new PageImpl<>(findAllSorted(pageable.getSort(), pageable), pageable, count());
     }
 
     default List<T> findAll(Sort sort) {
-        return findAllById(toIds(findAllIds(sortByProperties(sort, ""))));
+        return findAllSorted(sort, Pageable.unpaged());
     }
-
-    default void deleteAll() {
-        deleteAllById(toIds(findAllIds()));
-    }
-
-    @Query(FIND_IDS_QUERY)
-    List<T> findAllIds();
-
-    @Query(FIND_IDS_QUERY)
-    Page<T> findAllIds(Pageable pageable);
-
-    @Query(FIND_IDS_QUERY)
-    List<T> findAllIds(Sort sort);
 
     @SuppressWarnings("unchecked")
     default List<ID> toIds(List<T> entities) {

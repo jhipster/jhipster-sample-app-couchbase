@@ -27,6 +27,8 @@ import org.springframework.data.convert.WritingConverter;
 import org.springframework.data.couchbase.config.AbstractCouchbaseConfiguration;
 import org.springframework.data.couchbase.config.BeanNames;
 import org.springframework.data.couchbase.core.convert.CouchbaseCustomConversions;
+import org.springframework.data.couchbase.core.convert.MappingCouchbaseConverter;
+import org.springframework.data.couchbase.core.mapping.CouchbaseMappingContext;
 import org.springframework.data.couchbase.core.mapping.event.ValidatingCouchbaseEventListener;
 import org.springframework.data.couchbase.repository.auditing.EnableCouchbaseAuditing;
 import org.springframework.data.couchbase.repository.config.EnableCouchbaseRepositories;
@@ -90,6 +92,24 @@ public class DatabaseConfiguration extends AbstractCouchbaseConfiguration {
         return cluster.bucket(jHipsterProperties.getDatabase().getCouchbase().getBucketName());
     }
 
+    /**
+     * The relationships are stored as the keys of their entities, without writing the entities.
+     */
+    @Override
+    @Bean
+    public MappingCouchbaseConverter mappingCouchbaseConverter(
+        CouchbaseMappingContext couchbaseMappingContext,
+        CouchbaseCustomConversions couchbaseCustomConversions
+    ) {
+        MappingCouchbaseConverter converter = new EntityReferencesMappingCouchbaseConverter(
+            couchbaseMappingContext,
+            typeKey(),
+            couchbaseCustomConversions
+        );
+        couchbaseMappingContext.setSimpleTypeHolder(couchbaseCustomConversions.getSimpleTypeHolder());
+        return converter;
+    }
+
     @Bean(name = BeanNames.COUCHBASE_CUSTOM_CONVERSIONS)
     public CouchbaseCustomConversions customConversions() {
         List<Converter<?, ?>> converters = new ArrayList<>();
@@ -109,7 +129,8 @@ public class DatabaseConfiguration extends AbstractCouchbaseConfiguration {
     public Couchmove couchmove(Cluster cluster) {
         LOG.debug("Configuring Couchmove");
         Bucket bucket = cluster.bucket(getBucketName());
-        bucket.waitUntilReady(Duration.ofMinutes(1));
+        // A Couchbase server that just started can take more than a minute to get the bucket ready
+        bucket.waitUntilReady(Duration.ofMinutes(3));
         Collection collection = bucket.scope(getScopeName()).collection(CHANGELOG_COLLECTION);
         Couchmove couchmove = new Couchmove(collection, cluster, extractChangelog());
         couchmove.migrate();

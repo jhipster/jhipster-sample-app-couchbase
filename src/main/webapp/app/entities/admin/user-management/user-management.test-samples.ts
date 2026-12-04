@@ -1,5 +1,3 @@
-import dayjs from 'dayjs/esm';
-
 import { IUserManagement, NewUserManagement } from './user-management.model';
 
 export const sampleWithRequiredData: IUserManagement = {
@@ -16,7 +14,7 @@ export const sampleWithPartialData: IUserManagement = {
   activated: false,
   langKey: 'en',
   lastModifiedBy: 'ice-cream defrag',
-  lastModifiedDate: dayjs('2019-12-21T19:54'),
+  lastModifiedDate: '2019-12-21T19:51:00.000Z',
 };
 
 export const sampleWithFullData: IUserManagement = {
@@ -29,9 +27,9 @@ export const sampleWithFullData: IUserManagement = {
   langKey: 'en',
   imageUrl: 'and joyfully frightfully',
   createdBy: 'sympathetically',
-  createdDate: dayjs('2019-12-22T04:10'),
+  createdDate: '2019-12-22T04:07:00.000Z',
   lastModifiedBy: 'sympathetically inspect ah',
-  lastModifiedDate: dayjs('2019-12-22T00:22'),
+  lastModifiedDate: '2019-12-22T00:19:00.000Z',
 };
 
 export const sampleWithNewData: NewUserManagement = {
