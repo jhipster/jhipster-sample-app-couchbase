@@ -46,7 +46,7 @@ public interface UserRepository extends JHipsterCouchbaseRepository<User, String
     }
 
     default Page<User> findAllByActivatedIsTrue(Pageable pageable) {
-        Page<User> page = findAllIdsByActivatedIsTrue(pageable);
+        Page<User> page = findAllIdsByActivatedIsTrue(sortedByProperties(pageable, ""));
         return new PageImpl<>(findAllById(toIds(page.getContent())), pageable, page.getTotalElements());
     }
 
